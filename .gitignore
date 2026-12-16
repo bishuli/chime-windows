@@ -1,0 +1,8 @@
+target/
+build-tsf/
+build-mingw/
+*.res
+*.dll
+*.exe
+*.zip
+.wine-chime/

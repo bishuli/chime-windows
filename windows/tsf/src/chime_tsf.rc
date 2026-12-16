@@ -1,0 +1,30 @@
+// Version resource + the IME-friendly strings Explorer shows in the language list.
+#include <windows.h>
+
+VS_VERSION_INFO VERSIONINFO
+FILEVERSION 0,41,1,0
+PRODUCTVERSION 0,41,1,0
+FILEFLAGSMASK 0x3fL
+FILEFLAGS 0x0L
+FILEOS VOS_NT_WINDOWS32
+FILETYPE VFT_DLL
+FILESUBTYPE 0x0L
+BEGIN
+    BLOCK "StringFileInfo"
+    BEGIN
+        BLOCK "080404b0"
+        BEGIN
+            VALUE "CompanyName", "Chime"
+            VALUE "FileDescription", "Chime 拼音输入法 (TSF text service)"
+            VALUE "FileVersion", "0.41.1.0"
+            VALUE "InternalName", "chime_tsf"
+            VALUE "OriginalFilename", "chime_tsf.dll"
+            VALUE "ProductName", "Chime"
+            VALUE "ProductVersion", "0.41.1.0"
+        END
+    END
+    BLOCK "VarFileInfo"
+    BEGIN
+        VALUE "Translation", 0x804, 1200
+    END
+END

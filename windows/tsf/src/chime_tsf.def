@@ -1,0 +1,12 @@
+; Exports of the Chime TSF text service.
+;
+; `DllRegisterServer` / `DllUnregisterServer` are what `regsvr32` calls; `DllGetClassObject` /
+; `DllCanUnloadNow` are what COM calls. Nothing else: a TSF service is loaded into explorer.exe and
+; every host process, so the surface stays at exactly the four COM contracts.
+;
+; Plain `;` comments and no PRIVATE keyword: this file is consumed by both link.exe and mingw's ld.
+EXPORTS
+    DllGetClassObject
+    DllCanUnloadNow
+    DllRegisterServer
+    DllUnregisterServer
