@@ -1,5 +1,7 @@
 #include "candidate_window.h"
 
+#include "tsf_log.h"
+
 #include <algorithm>
 
 namespace {
@@ -36,21 +38,37 @@ CandidateWindow::~CandidateWindow() {
 }
 
 bool CandidateWindow::EnsureCreated(HINSTANCE instance) {
-    instance_ = instance;
+    if (instance_ == nullptr) {
+        if (instance != nullptr) {
+            instance_ = instance;
+        } else {
+            // The service never forwarded the DLL's HINSTANCE; recover it from an address that is
+            // known to live inside this module (the window-class name literal).
+            HMODULE module = nullptr;
+            if (GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS |
+                                       GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT,
+                                   reinterpret_cast<LPCWSTR>(&kWindowClass[0]), &module)) {
+                instance_ = module;
+            }
+        }
+    }
     if (hwnd_ != nullptr) {
         return true;
     }
     WNDCLASSEXW wc{};
     wc.cbSize = sizeof(wc);
     wc.lpfnWndProc = &CandidateWindow::WndProcThunk;
-    wc.hInstance = instance;
+    wc.hInstance = instance_;
     wc.hCursor = LoadCursorW(nullptr, IDC_ARROW);
     wc.lpszClassName = kWindowClass;
-    RegisterClassExW(&wc);  // Idempotent: fails harmlessly when already registered.
+    const ATOM atom = RegisterClassExW(&wc);
+    const DWORD register_error = GetLastError();
 
     hwnd_ = CreateWindowExW(WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE | WS_EX_TOPMOST,
-                            kWindowClass, L"", WS_POPUP, 0, 0, 10, 10, nullptr, nullptr, instance,
+                            kWindowClass, L"", WS_POPUP, 0, 0, 10, 10, nullptr, nullptr, instance_,
                             this);
+    ChimeLog(L"candidate EnsureCreated instance=%p atom=%u register_error=%lu hwnd=%p win_error=%lu",
+             instance_, static_cast<unsigned>(atom), register_error, hwnd_, GetLastError());
     return hwnd_ != nullptr;
 }
 
@@ -179,6 +197,8 @@ void CandidateWindow::Show(HWND owner, POINT caret, const std::vector<std::wstri
     if (!EnsureCreated(instance_)) {
         return;
     }
+    ChimeLog(L"candidate Show caret=(%ld,%ld) count=%zu selected=%zu hwnd=%p", caret.x, caret.y,
+             candidates_.size(), selected_, hwnd_);
     ResizeToContent();
     SetWindowPos(hwnd_, HWND_TOPMOST, caret.x, caret.y, 0, 0,
                  SWP_NOSIZE | SWP_NOACTIVATE | SWP_SHOWWINDOW);

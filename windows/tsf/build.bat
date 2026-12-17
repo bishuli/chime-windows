@@ -8,11 +8,13 @@ rem   build.bat              release build
 rem   build.bat debug        debug build (PDBs next to the DLL)
 rem   build.bat clean        delete build-tsf\ first
 setlocal EnableDelayedExpansion
+set "TSF_DIR=%~dp0"
+if "%TSF_DIR:~-1%"=="\" set "TSF_DIR=%TSF_DIR:~0,-1%"
 
 set CONFIG=Release
 if /I "%~1"=="debug" set CONFIG=Debug
 if /I "%~1"=="clean" (
-    if exist "%~dp0build-tsf" rmdir /s /q "%~dp0build-tsf"
+    if exist "%TSF_DIR%\build-tsf" rmdir /s /q "%TSF_DIR%\build-tsf"
 )
 
 set VSWHERE=%ProgramFiles(x86)%\Microsoft Visual Studio\Installer\vswhere.exe
@@ -44,14 +46,14 @@ set GENERATOR=Ninja
 where ninja >nul 2>nul
 if errorlevel 1 set GENERATOR=Visual Studio 17 2022
 
-cmake -S "%~dp0" -B "%~dp0build-tsf" -G "%GENERATOR%" -DCMAKE_BUILD_TYPE=%CONFIG%
+cmake -S "%TSF_DIR%" -B "%TSF_DIR%\build-tsf" -G "%GENERATOR%" -DCMAKE_BUILD_TYPE=%CONFIG%
 if errorlevel 1 exit /b 1
 
-cmake --build "%~dp0build-tsf" --config %CONFIG%
+cmake --build "%TSF_DIR%\build-tsf" --config %CONFIG%
 if errorlevel 1 exit /b 1
 
 echo.
-echo [chime] Built %~dp0build-tsf\chime_tsf.dll
-echo [chime] Register (elevated):  regsvr32 "%~dp0build-tsf\chime_tsf.dll"
-echo [chime] Unregister (elevated): regsvr32 /u "%~dp0build-tsf\chime_tsf.dll"
+echo [chime] Built %TSF_DIR%\build-tsf\chime_tsf.dll
+echo [chime] Register (elevated):  regsvr32 "%TSF_DIR%\build-tsf\chime_tsf.dll"
+echo [chime] Unregister (elevated): regsvr32 /u "%TSF_DIR%\build-tsf\chime_tsf.dll"
 endlocal
