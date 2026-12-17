@@ -177,6 +177,32 @@ void EnableProfileNow() {
     profiles->Release();
 }
 
+// Without the keyboard category entry TSF enumerates the profile with a zero catid, so it never
+// appears as a keyboard input method and Win+Space / activation ignores it.
+void RegisterCategoryNow() {
+    ITfCategoryMgr* category_mgr = nullptr;
+    if (SUCCEEDED(CoCreateInstance(CLSID_TF_CategoryMgr, nullptr, CLSCTX_INPROC_SERVER,
+                                   IID_ITfCategoryMgr,
+                                   reinterpret_cast<void**>(&category_mgr))) &&
+        category_mgr != nullptr) {
+        category_mgr->RegisterCategory(CLSID_ChimeTextService, GUID_TFCAT_TIP_KEYBOARD,
+                                       CLSID_ChimeTextService);
+        category_mgr->Release();
+    }
+}
+
+void UnregisterCategoryNow() {
+    ITfCategoryMgr* category_mgr = nullptr;
+    if (SUCCEEDED(CoCreateInstance(CLSID_TF_CategoryMgr, nullptr, CLSCTX_INPROC_SERVER,
+                                   IID_ITfCategoryMgr,
+                                   reinterpret_cast<void**>(&category_mgr))) &&
+        category_mgr != nullptr) {
+        category_mgr->UnregisterCategory(CLSID_ChimeTextService, GUID_TFCAT_TIP_KEYBOARD,
+                                         CLSID_ChimeTextService);
+        category_mgr->Release();
+    }
+}
+
 }  // namespace
 
 // ------------------------------------------------------------- DllMain
@@ -218,6 +244,7 @@ STDAPI DllRegisterServer() {
     RegisterComServer(dll_path);
     RegisterTipKeys();
     EnableProfileNow();
+    RegisterCategoryNow();
     return S_OK;
 }
 
@@ -226,6 +253,8 @@ STDAPI DllUnregisterServer() {
     DeleteRegTreeLocal(HKEY_CLASSES_ROOT, clsid_key.c_str());
     const std::wstring tip = std::wstring(L"SOFTWARE\\Microsoft\\CTF\\TIP\\") + CHIME_CLSID_STR;
     DeleteRegTreeLocal(HKEY_LOCAL_MACHINE, tip.c_str());
+
+    UnregisterCategoryNow();
 
     ITfInputProcessorProfiles* profiles = nullptr;
     if (SUCCEEDED(CoCreateInstance(CLSID_TF_InputProcessorProfiles, nullptr, CLSCTX_INPROC_SERVER,
